@@ -1,0 +1,405 @@
+{
+  "name": "workflow-chatbot-telegram",
+  "nodes": [
+    {
+      "parameters": {
+        "updates": [
+          "message"
+        ],
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.telegramTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        -384,
+        -160
+      ],
+      "id": "2e34e229-5aeb-4bb0-b215-2ae0ecff05c5",
+      "name": "Telegram Trigger",
+      "webhookId": "506dfb68-64cf-4be1-b865-e494ef438666",
+      "credentials": {
+        "telegramApi": {
+          "id": "vPUoGLOgw0ybcnpS",
+          "name": "Telegram account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "text": "={{ $json.message.text }}",
+        "attributes": {
+          "attributes": [
+            {
+              "name": "cidade",
+              "description": "Você deverá entender de qual cidade o cliente precisa saber a temperatura atual"
+            },
+            {
+              "name": "estado",
+              "description": "Você deverá entender de qual estado da cidade que o cliente precisa saber a temperatura atual"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.informationExtractor",
+      "typeVersion": 1.2,
+      "position": [
+        -176,
+        -160
+      ],
+      "id": "067ae23e-9912-4268-b8ce-62bcdd20849f",
+      "name": "Information Extractor"
+    },
+    {
+      "parameters": {
+        "jsCode": "function normalize(text) {\n  if (!text) return \"\";\n  \n  return text.normalize(\"NFD\")\n    .replace(/[\\u0300-\\u036f]/g, \"\")\n    .toLowerCase();\n}\n\nreturn {\n  \"cidade\": normalize($input.first().json.output.cidade),\n  \"estado\": normalize($input.first().json.output.estado)\n}"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        448,
+        -192
+      ],
+      "id": "3c64fb27-a7e5-44fa-9be6-2225093e228f",
+      "name": "Code in JavaScript"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "d1ab744a-2ec5-4781-99c9-054cc20041fb",
+              "name": "queue",
+              "value": "={{ $json.cidade }},{{ $json.estado }},br",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        720,
+        -192
+      ],
+      "id": "14b63d87-b270-4ed6-83c0-b23e2677ae4e",
+      "name": "Edit Fields"
+    },
+    {
+      "parameters": {
+        "url": "=https://api.openweathermap.org/data/2.5/weather",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "q",
+              "value": "={{ $json.queue }},br"
+            },
+            {
+              "name": "units",
+              "value": "metric"
+            },
+            {
+              "name": "lang",
+              "value": "pt-BR"
+            },
+            {
+              "name": "appid",
+              "value": "={{ $env.OPENWEATHER_API_KEY }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        912,
+        -192
+      ],
+      "id": "ca829573-a7fc-4463-a162-fa4fe3832085",
+      "name": "HTTP Request"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "486515ff-4828-4af3-9c63-311036b2ff3e",
+              "leftValue": "={{ $json.cod }}",
+              "rightValue": 200,
+              "operator": {
+                "type": "number",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1104,
+        -192
+      ],
+      "id": "c160fcbd-fcdf-4440-8abe-5e01d9a9ab55",
+      "name": "If"
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $('Telegram Trigger').item.json.message.chat.id }}",
+        "text": "=🌤️ A temperatura em {{ $('Information Extractor').item.json.output.cidade }} é de {{ $json.main.temp }}°C. ",
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        1392,
+        -304
+      ],
+      "id": "578378da-04a3-4faa-a36a-7f5495ae7e29",
+      "name": "Send a text message",
+      "webhookId": "6c9930ae-a0ec-459c-af33-882764c7ddfb",
+      "credentials": {
+        "telegramApi": {
+          "id": "vPUoGLOgw0ybcnpS",
+          "name": "Telegram account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "486515ff-4828-4af3-9c63-311036b2ff3e",
+              "leftValue": "={{ $json.output.cidade }}",
+              "rightValue": 200,
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            },
+            {
+              "id": "724729b8-a52a-4061-9b65-45db206327ab",
+              "leftValue": "={{ $json.output.estado }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        160,
+        -160
+      ],
+      "id": "144ca100-75c6-413b-b2de-4c1371cabc86",
+      "name": "If1"
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $('Telegram Trigger').item.json.message.chat.id }}",
+        "text": "❌ Cidade não encontrada. Use o formato Cidade,UF,BR (ex.: São Paulo,SP,BR).",
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        416,
+        0
+      ],
+      "id": "ba5c3d8d-b4b9-49d3-9d3c-3740082f4798",
+      "name": "Return error",
+      "webhookId": "e6243734-8a84-4f7b-924d-27b2d6e286d3",
+      "credentials": {
+        "telegramApi": {
+          "id": "vPUoGLOgw0ybcnpS",
+          "name": "Telegram account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $('Telegram Trigger').item.json.message.chat.id }}",
+        "text": "❌ Cidade não encontrada. Use o formato Cidade,UF,BR (ex.: São Paulo,SP,BR).",
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        1376,
+        -96
+      ],
+      "id": "9868943b-846b-4df9-a941-0d76470bb51b",
+      "name": "Return error1",
+      "webhookId": "e6243734-8a84-4f7b-924d-27b2d6e286d3",
+      "credentials": {
+        "telegramApi": {
+          "id": "vPUoGLOgw0ybcnpS",
+          "name": "Telegram account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1,
+      "position": [
+        -256,
+        48
+      ],
+      "id": "6bca3703-40b2-48c9-beb4-230288ff12be",
+      "name": "Google Gemini Chat Model",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "dgimQxwTbzoDxRBh",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Telegram Trigger": {
+      "main": [
+        [
+          {
+            "node": "Information Extractor",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Information Extractor": {
+      "main": [
+        [
+          {
+            "node": "If1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript": {
+      "main": [
+        [
+          {
+            "node": "Edit Fields",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Edit Fields": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request": {
+      "main": [
+        [
+          {
+            "node": "If",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If": {
+      "main": [
+        [
+          {
+            "node": "Send a text message",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Return error1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If1": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Return error",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Gemini Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Information Extractor",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "callerPolicy": "workflowsFromSameOwner",
+    "availableInMCP": false
+  },
+  "versionId": "7474cb8c-4f8f-40c1-b1dc-b9fe1afb0279",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "95a2b9e997d9b7adfd0f2132816017ff531432679f4b62e4a97bd8d6a2bedb95"
+  },
+  "id": "YEjwJ4BAtygI2cgj",
+  "tags": []
+}
