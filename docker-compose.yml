@@ -16,7 +16,7 @@ services:
       - N8N_BLOCK_ENV_ACCESS_IN_NODE=false
       - N8N_GIT_NODE_DISABLE_BARE_REPOS=true
       - N8N_ALLOW_ENV_VARIABLES=true
-      - WEBHOOK_URL=https://yourdomain.ngrok-free.dev
+      - WEBHOOK_URL=https://${NGROK_DOMAIN_URL}
       # PostgreSQL
       - DB_TYPE=postgresdb
       - DB_POSTGRESDB_DATABASE=postgres
@@ -55,7 +55,7 @@ services:
       - N8N_BLOCK_ENV_ACCESS_IN_NODE=false
       - N8N_GIT_NODE_DISABLE_BARE_REPOS=true
       - N8N_ALLOW_ENV_VARIABLES=true 
-      - WEBHOOK_URL=https://extroversive-requisitely-catherina.ngrok-free.dev
+      - WEBHOOK_URL=https://${NGROK_DOMAIN_URL}
       # PostgreSQL
       - DB_TYPE=postgresdb
       - DB_POSTGRESDB_DATABASE=postgres
@@ -105,13 +105,13 @@ services:
   ngrok:
     image: ngrok/ngrok:latest
     restart: always
-    command: http --domain=yourdomain.ngrok-free.dev n8n-editor-weather:5678
+    command: http --domain=${NGROK_DOMAIN_URL} n8n-editor-weather:5678
     ports: 
       - 4040:4040
     volumes: 
       - ./ngrok.yml:/etc/ngrok.yml
     environment:
-      - NGROK_AUTHTOKEN=yourtoken
+      - NGROK_AUTHTOKEN=${NGROK_AUTHTOKEN}
     networks:
       - n8n-weather
     depends_on:
